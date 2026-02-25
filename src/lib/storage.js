@@ -25,6 +25,18 @@ export function saveHistoryEntry(entry) {
   setSelectedResultId(entry.id);
 }
 
+export function updateHistoryEntry(id, updater) {
+  const current = getHistory();
+  let changed = false;
+  const updated = current.map((entry) => {
+    if (entry.id !== id) return entry;
+    changed = true;
+    return typeof updater === "function" ? updater(entry) : { ...entry, ...updater };
+  });
+  if (changed) writeJSON(HISTORY_KEY, updated);
+  return changed;
+}
+
 export function setSelectedResultId(id) {
   localStorage.setItem(SELECTED_ID_KEY, id || "");
 }
