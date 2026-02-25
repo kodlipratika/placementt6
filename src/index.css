@@ -11,3 +11,18 @@
     @apply box-border;
   }
 }
+
+@layer utilities {
+  @keyframes progress-ring-draw {
+    from {
+      stroke-dashoffset: 452px;
+    }
+    to {
+      stroke-dashoffset: var(--dash-offset);
+    }
+  }
+
+  .progress-ring-circle {
+    animation: progress-ring-draw 1000ms ease-out forwards;
+  }
+}
