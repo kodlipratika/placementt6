@@ -244,6 +244,7 @@ export function runAnalysis({ company, role, jdText }) {
   const plan = generatePlan(grouped);
   const questions = generateQuestions(grouped);
   const readinessScore = computeReadinessScore({ company, role, jdText, grouped });
+  const companyIntel = buildCompanyIntel({ company, jdText, detectedSkills: detected });
 
   return {
     extractedSkills: grouped,
@@ -251,6 +252,9 @@ export function runAnalysis({ company, role, jdText }) {
     plan,
     questions,
     readinessScore,
-    detectedSkills: detected
+    detectedSkills: detected,
+    companyIntel,
+    roundMapping: companyIntel.roundMapping
   };
 }
+import { buildCompanyIntel } from "./companyIntel";

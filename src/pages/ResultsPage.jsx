@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { buildCompanyIntel } from "../lib/companyIntel";
 import {
   getLatestResult,
   getResultById,
@@ -51,6 +52,26 @@ function formatQuestionsText(questions) {
 }
 
 function makeFullExport(result, liveScore) {
+  const intelLines = result.companyIntel
+    ? [
+        "",
+        "COMPANY INTEL",
+        `Company: ${result.companyIntel.companyName || "Not provided"}`,
+        `Industry: ${result.companyIntel.industry}`,
+        `Estimated Size: ${result.companyIntel.sizeCategory}`,
+        `Typical Hiring Focus: ${result.companyIntel.hiringFocus}`,
+        result.companyIntel.note
+      ]
+    : [];
+
+  const roundLines = (result.roundMapping || []).length
+    ? [
+        "",
+        "ROUND MAPPING",
+        ...result.roundMapping.flatMap((round) => [round.round, `Why: ${round.why}`, ""])
+      ]
+    : [];
+
   return [
     `Placement Readiness Report`,
     `Generated: ${new Date(result.createdAt).toLocaleString()}`,
@@ -70,7 +91,9 @@ function makeFullExport(result, liveScore) {
     formatPlanText(result.plan),
     ``,
     `10 LIKELY QUESTIONS`,
-    formatQuestionsText(result.questions)
+    formatQuestionsText(result.questions),
+    ...intelLines,
+    ...roundLines
   ].join("\n");
 }
 
@@ -150,12 +173,22 @@ export default function ResultsPage() {
 
     const baseScore = selectedResult.baseReadinessScore ?? selectedResult.readinessScore ?? 0;
     const computedScore = computeLiveScore(baseScore, mergedMap);
+    const intel =
+      selectedResult.companyIntel ||
+      buildCompanyIntel({
+        company: selectedResult.company,
+        jdText: selectedResult.jdText,
+        detectedSkills: allSkills
+      });
+    const roundMapping = selectedResult.roundMapping || intel.roundMapping;
 
     const hydrated = {
       ...selectedResult,
       baseReadinessScore: baseScore,
       skillConfidenceMap: mergedMap,
-      readinessScore: computedScore
+      readinessScore: computedScore,
+      companyIntel: intel,
+      roundMapping
     };
 
     setResult(hydrated);
@@ -252,6 +285,61 @@ export default function ResultsPage() {
           <p>{new Date(result.createdAt).toLocaleString()}</p>
         </CardContent>
       </Card>
+
+      {result.company ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Company Intel</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="rounded-lg border border-indigo-100 bg-indigo-50/40 p-3">
+                <p className="text-muted">Company name</p>
+                <p className="font-medium text-ink">{result.companyIntel?.companyName || result.company}</p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="rounded-lg border border-indigo-100 p-3">
+                  <p className="text-muted">Industry</p>
+                  <p className="font-medium text-ink">{result.companyIntel?.industry}</p>
+                </div>
+                <div className="rounded-lg border border-indigo-100 p-3">
+                  <p className="text-muted">Estimated size</p>
+                  <p className="font-medium text-ink">{result.companyIntel?.sizeCategory}</p>
+                </div>
+              </div>
+              <div className="rounded-lg border border-indigo-100 p-3">
+                <p className="text-muted">Typical Hiring Focus</p>
+                <p className="text-ink">{result.companyIntel?.hiringFocus}</p>
+              </div>
+              <p className="text-xs text-muted">{result.companyIntel?.note}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Round Mapping</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ol className="space-y-4">
+                {(result.roundMapping || []).map((round, index) => (
+                  <li key={round.round} className="flex gap-3">
+                    <div className="flex flex-col items-center">
+                      <span className="mt-1 h-2.5 w-2.5 rounded-full bg-primary" />
+                      {index !== result.roundMapping.length - 1 ? (
+                        <span className="mt-1 h-10 w-px bg-indigo-200" />
+                      ) : null}
+                    </div>
+                    <div className="pb-2">
+                      <p className="text-sm font-semibold text-ink">{round.round}</p>
+                      <p className="text-sm text-muted">Why this round matters: {round.why}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader>
